@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#090b10" />
+  <title>CamStrike AR</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css" />
+  <!-- TensorFlow.js + COCO-SSD for on-device AI person detection -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
+</head>
+<body>
+  <!-- HOME SCREEN -->
+  <section id="screen-home" class="screen active">
+    <div class="card home-card">
+      <div class="brand">
+        <div class="brand-badge">AR LASER TAG</div>
+        <h1>CAMSTRIKE <span>AR</span></h1>
+        <p class="subtitle">Real-life camera shooter for 2–6 friends</p>
+      </div>
+
+      <div class="form-group">
+        <label for="player-name">Your Callsign</label>
+        <input id="player-name" type="text" maxlength="16" placeholder="e.g. Ghost" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label>Your Shirt Color <span class="hint">(optional, helps AI ID you in 3+ player games)</span></label>
+        <div class="color-picker" id="home-color-picker">
+          <button type="button" class="color-chip active" data-color="none">Any</button>
+          <button type="button" class="color-chip" data-color="red"><span class="dot red"></span>Red</button>
+          <button type="button" class="color-chip" data-color="blue"><span class="dot blue"></span>Blue</button>
+          <button type="button" class="color-chip" data-color="green"><span class="dot green"></span>Green</button>
+          <button type="button" class="color-chip" data-color="yellow"><span class="dot yellow"></span>Yellow</button>
+          <button type="button" class="color-chip" data-color="black"><span class="dot black"></span>Black</button>
+          <button type="button" class="color-chip" data-color="white"><span class="dot white"></span>White</button>
+        </div>
+      </div>
+
+      <div class="divider"><span>CREATE OR JOIN</span></div>
+
+      <div class="mode-row">
+        <button type="button" id="mode-ffa" class="mode-btn active">Free-For-All</button>
+        <button type="button" id="mode-tdm" class="mode-btn">Team Deathmatch</button>
+      </div>
+      <button type="button" id="btn-create" class="btn primary">Create New Room</button>
+
+      <div class="join-row">
+        <input id="room-code-input" type="text" maxlength="4" placeholder="CODE" autocomplete="off" />
+        <button type="button" id="btn-join" class="btn secondary">Join Room</button>
+      </div>
+
+      <p id="home-error" class="error-text"></p>
+    </div>
+  </section>
+
+  <!-- LOBBY SCREEN -->
+  <section id="screen-lobby" class="screen">
+    <div class="card lobby-card">
+      <div class="lobby-header">
+        <div>
+          <span class="label-sm">ROOM CODE</span>
+          <div class="room-code-display" id="lobby-code">----</div>
+        </div>
+        <button type="button" id="btn-copy-link" class="btn small">Share Link</button>
+      </div>
+
+      <div class="lobby-mode-bar">
+        <span id="lobby-mode-label">Mode: Free-For-All</span>
+        <button type="button" id="btn-toggle-mode" class="btn small hidden">Switch Mode</button>
+      </div>
+
+      <div id="lobby-team-bar" class="team-switch hidden">
+        <span>Your Team:</span>
+        <button type="button" id="btn-team-red" class="team-pill red">Red Team</button>
+        <button type="button" id="btn-team-blue" class="team-pill blue">Blue Team</button>
+      </div>
+
+      <div class="player-list" id="lobby-players"></div>
+
+      <div class="lobby-actions">
+        <button type="button" id="btn-start-match" class="btn primary hidden">Start Match (Opens Camera)</button>
+        <p id="waiting-host-msg" class="waiting-msg">Waiting for host to start the match...</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- AR COMBAT HUD -->
+  <section id="screen-game" class="screen game-screen">
+    <video id="camera-feed" playsinline muted autoplay></video>
+    <canvas id="vision-canvas"></canvas>
+
+    <div id="damage-flash" class="damage-flash"></div>
+
+    <!-- TOP HUD -->
+    <header class="hud-top">
+      <div class="hp-panel">
+        <div class="hp-row">
+          <span class="hp-label">HP</span>
+          <span id="hp-value" class="hp-value">100</span>
+        </div>
+        <div class="hp-bar-bg">
+          <div id="hp-bar-fill" class="hp-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-center-info">
+        <div id="ai-status" class="ai-pill">AI Loading...</div>
+        <div id="tdm-score" class="tdm-score hidden">
+          <span class="red-score">0</span> : <span class="blue-score">0</span>
+        </div>
+      </div>
+
+      <button type="button" id="btn-scoreboard" class="hud-icon-btn" aria-label="Scoreboard">
+        <span>TAB</span>
+      </button>
+    </header>
+
+    <!-- KILL FEED -->
+    <div id="kill-feed" class="kill-feed"></div>
+
+    <!-- CENTER CROSSHAIR + HIT MARKER -->
+    <div id="crosshair" class="crosshair">
+      <div class="ch-line top"></div>
+      <div class="ch-line bottom"></div>
+      <div class="ch-line left"></div>
+      <div class="ch-line right"></div>
+      <div class="ch-dot"></div>
+      <div id="hit-marker" class="hit-marker"></div>
+      <div id="hit-popup" class="hit-popup"></div>
+    </div>
+
+    <!-- ANIMATED WEAPON OVERLAY -->
+    <div id="weapon-rig" class="weapon-rig">
+      <div id="muzzle-flash" class="muzzle-flash"></div>
+      <svg id="weapon-svg" viewBox="0 0 260 180" class="weapon-svg">
+        <!-- Tactical Pistol / Blaster SVG -->
+        <defs>
+          <linearGradient id="gunGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#3a4252" />
+            <stop offset="100%" stop-color="#171b24" />
+          </linearGradient>
+        </defs>
+        <path d="M55 70 L210 52 L222 72 L145 86 L122 165 L82 162 L98 92 L50 92 Z" fill="url(#gunGrad)" stroke="#00f0ff" stroke-width="2" />
+        <rect x="140" y="55" width="48" height="7" rx="3" fill="#00f0ff" opacity="0.85" />
+        <rect x="65" y="76" width="52" height="6" rx="2" fill="#ff3b30" opacity="0.8" />
+      </svg>
+    </div>
+
+    <!-- BOTTOM CONTROLS -->
+    <footer class="hud-bottom">
+      <div class="weapon-selector">
+        <button type="button" class="weapon-chip active" data-weapon="pistol">PISTOL</button>
+        <button type="button" class="weapon-chip" data-weapon="smg">SMG</button>
+        <button type="button" class="weapon-chip" data-weapon="sniper">SNIPER</button>
+        <button type="button" id="btn-target-lock" class="weapon-chip lock-chip" title="Cycle manual target lock if needed">LOCK: AUTO</button>
+      </div>
+
+      <div class="controls-row">
+        <div class="ammo-panel">
+          <div class="ammo-count"><span id="ammo-current">12</span> / <span id="ammo-max">12</span></div>
+          <button type="button" id="btn-reload" class="btn-reload">RELOAD</button>
+        </div>
+
+        <button type="button" id="btn-fire" class="btn-fire">
+          <span>FIRE</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- RESPAWN OVERLAY -->
+    <div id="respawn-overlay" class="respawn-overlay hidden">
+      <div class="respawn-box">
+        <h2>ELIMINATED</h2>
+        <p id="eliminated-by">Tagged by Opponent</p>
+        <div class="respawn-timer">Respawning in <span id="respawn-seconds">5</span>s</div>
+      </div>
+    </div>
+
+    <!-- SCOREBOARD MODAL -->
+    <div id="scoreboard-modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>MATCH SCOREBOARD</h3>
+          <button type="button" id="btn-close-scoreboard" class="btn small">Close</button>
+        </div>
+        <div id="scoreboard-list" class="scoreboard-list"></div>
+        <div class="modal-footer">
+          <button type="button" id="btn-reset-match" class="btn secondary hidden">Reset Scores</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
