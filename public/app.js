@@ -2,9 +2,59 @@ import { playShoot, playEmpty, playReload, playHit, playDamage } from './audio.j
 import { initVision, startDetectionLoop, evaluateShot } from './vision.js';
 
 const WEAPON_CONFIG = {
-  pistol: { maxAmmo: 12, fireRateMs: 280, reloadMs: 1100 },
-  smg: { maxAmmo: 28, fireRateMs: 120, reloadMs: 1500 },
-  sniper: { maxAmmo: 5, fireRateMs: 850, reloadMs: 1900 }
+  smg: { label: 'Submachine Gun', maxAmmo: 40, fireRateMs: 120, reloadMs: 1500 },
+  pistol: { label: 'Tactical Pistol', maxAmmo: 12, fireRateMs: 280, reloadMs: 1100 },
+  sniper: { label: 'Sniper Rifle', maxAmmo: 5, fireRateMs: 850, reloadMs: 1900 }
+};
+
+const WEAPON_SVGS = {
+  smg: `
+    <defs>
+      <linearGradient id="woodBody" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#8b5a2b"/>
+        <stop offset="100%" stop-color="#4e3015"/>
+      </linearGradient>
+      <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#f6d365"/>
+        <stop offset="100%" stop-color="#d4a017"/>
+      </linearGradient>
+    </defs>
+    <!-- Barrel & Front Receiver pointing upper-left -->
+    <polygon points="72,82 260,152 246,192 58,108" fill="url(#woodBody)" stroke="#2a1808" stroke-width="2"/>
+    <polygon points="72,82 260,152 254,164 66,92" fill="url(#goldTrim)"/>
+    <!-- Stock & Grip -->
+    <polygon points="246,192 355,235 355,280 218,280 205,212" fill="url(#woodBody)" stroke="#2a1808" stroke-width="2"/>
+    <polygon points="175,160 208,175 190,265 156,255" fill="#232730"/>
+    <!-- Holographic Sight on top -->
+    <polygon points="128,68 182,88 188,124 134,104" fill="url(#goldTrim)" stroke="#705206" stroke-width="2"/>
+    <polygon points="138,76 172,89 175,112 141,99" fill="rgba(0,240,255,0.22)" stroke="#e0c050" stroke-width="1.5"/>
+    <circle cx="156" cy="94" r="2.5" fill="#ff3b30"/>
+    <!-- Gloved Hand -->
+    <path d="M115,175 Q138,145 162,162 L182,215 L128,235 Z" fill="#181b22" stroke="#303642" stroke-width="2"/>
+  `,
+  pistol: `
+    <polygon points="95,90 250,158 232,195 82,115" fill="#2c323d" stroke="#111" stroke-width="2"/>
+    <polygon points="95,90 250,158 244,170 89,100" fill="#d4a017"/>
+    <polygon points="210,180 260,205 245,280 185,280" fill="#1a1e26"/>
+    <polygon points="140,86 175,102 175,120 140,104" fill="#d4a017"/>
+    <circle cx="157" cy="102" r="2" fill="#30d158"/>
+    <path d="M150,182 Q175,160 198,178 L215,245 L158,255 Z" fill="#181b22" stroke="#303642" stroke-width="2"/>
+  `,
+  sniper: `
+    <polygon points="28,60 285,168 272,202 18,78" fill="#262c36" stroke="#111" stroke-width="2"/>
+    <polygon points="28,60 285,168 280,178 23,68" fill="#00f0ff" opacity="0.8"/>
+    <polygon points="265,198 358,242 358,280 225,280" fill="#1c2028"/>
+    <!-- Long Scope -->
+    <polygon points="105,54 205,96 196,126 96,84" fill="#141820" stroke="#4a5568" stroke-width="2"/>
+    <ellipse cx="101" cy="69" rx="7" ry="15" fill="rgba(0,240,255,0.35)" stroke="#00f0ff" stroke-width="1.5"/>
+    <path d="M135,172 Q158,148 182,165 L198,228 L145,242 Z" fill="#181b22" stroke="#303642" stroke-width="2"/>
+  `
+};
+
+const SILHOUETTE_SVGS = {
+  smg: `<path d="M10 18 L82 14 L86 22 L66 24 L62 38 L52 38 L54 25 L36 25 L32 39 L22 39 L26 24 L10 24 Z M38 9 L58 9 L60 15 L36 15 Z" fill="#ffffff"/>`,
+  pistol: `<path d="M28 12 L84 12 L86 22 L54 22 L48 39 L34 39 L40 22 L28 22 Z" fill="#ffffff"/>`,
+  sniper: `<path d="M4 20 L108 17 L110 23 L76 24 L70 36 L60 36 L62 24 L36 24 L30 37 L20 37 L24 24 L4 24 Z M38 10 L74 10 L74 16 L38 16 Z" fill="#ffffff"/>`
 };
 
 const state = {
@@ -13,8 +63,8 @@ const state = {
   room: null,
   selectedMode: 'ffa',
   shirtColor: 'none',
-  weapon: 'pistol',
-  ammo: { pistol: 12, smg: 28, sniper: 5 },
+  weapon: 'smg',
+  ammo: { smg: 40, pistol: 12, sniper: 5 },
   reloading: false,
   lastShotAt: 0,
   manualTargetId: null,
@@ -277,6 +327,12 @@ async function enterGame() {
   }
 }
 
+function renderWeaponModel() {
+  $('weapon-svg').innerHTML = WEAPON_SVGS[state.weapon];
+  $('weapon-silhouette').innerHTML = SILHOUETTE_SVGS[state.weapon];
+  $('weapon-label').textContent = WEAPON_CONFIG[state.weapon].label;
+}
+
 function updateGameHud() {
   if (!state.room) return;
   const me = state.room.players.find((p) => p.id === state.playerId);
@@ -284,7 +340,7 @@ function updateGameHud() {
     $('hp-value').textContent = me.hp;
     const fill = $('hp-bar-fill');
     fill.style.width = `${me.hp}%`;
-    fill.style.background = me.hp > 50 ? '#30d158' : me.hp > 25 ? '#ffd60a' : '#ff3b30';
+    fill.style.background = me.hp > 50 ? '#ffffff' : me.hp > 25 ? '#ffd60a' : '#ff3b30';
   }
 
   const tdmEl = $('tdm-score');
@@ -305,6 +361,7 @@ function updateGameHud() {
   const cfg = WEAPON_CONFIG[state.weapon];
   $('ammo-current').textContent = state.reloading ? '...' : state.ammo[state.weapon];
   $('ammo-max').textContent = cfg.maxAmmo;
+  renderWeaponModel();
 }
 
 // WEAPONS & SHOOTING

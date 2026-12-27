@@ -97,23 +97,17 @@
 
     <div id="damage-flash" class="damage-flash"></div>
 
-    <!-- TOP HUD -->
+    <!-- TOP HUD (Score & Status) -->
     <header class="hud-top">
-      <div class="hp-panel">
-        <div class="hp-row">
-          <span class="hp-label">HP</span>
-          <span id="hp-value" class="hp-value">100</span>
-        </div>
-        <div class="hp-bar-bg">
-          <div id="hp-bar-fill" class="hp-bar-fill"></div>
-        </div>
+      <div class="hud-left-top">
+        <div id="ai-status" class="ai-pill">AI Loading...</div>
+        <button type="button" id="btn-target-lock" class="ai-pill lock-pill">LOCK: AUTO</button>
       </div>
 
-      <div class="hud-center-info">
-        <div id="ai-status" class="ai-pill">AI Loading...</div>
-        <div id="tdm-score" class="tdm-score hidden">
-          <span class="red-score">0</span> : <span class="blue-score">0</span>
-        </div>
+      <div id="tdm-score" class="tdm-score hidden">
+        <div class="score-box blue"><span class="blue-score">0</span></div>
+        <div class="score-mid">TDM</div>
+        <div class="score-box red"><span class="red-score">0</span></div>
       </div>
 
       <button type="button" id="btn-scoreboard" class="hud-icon-btn" aria-label="Scoreboard">
@@ -121,7 +115,7 @@
       </button>
     </header>
 
-    <!-- KILL FEED -->
+    <!-- KILL FEED (Top Right) -->
     <div id="kill-feed" class="kill-feed"></div>
 
     <!-- CENTER CROSSHAIR + HIT MARKER -->
@@ -135,43 +129,48 @@
       <div id="hit-popup" class="hit-popup"></div>
     </div>
 
-    <!-- ANIMATED WEAPON OVERLAY -->
+    <!-- FIRST-PERSON ANGLED GUN VIEWMODEL -->
     <div id="weapon-rig" class="weapon-rig">
       <div id="muzzle-flash" class="muzzle-flash"></div>
-      <svg id="weapon-svg" viewBox="0 0 260 180" class="weapon-svg">
-        <!-- Tactical Pistol / Blaster SVG -->
-        <defs>
-          <linearGradient id="gunGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#3a4252" />
-            <stop offset="100%" stop-color="#171b24" />
-          </linearGradient>
-        </defs>
-        <path d="M55 70 L210 52 L222 72 L145 86 L122 165 L82 162 L98 92 L50 92 Z" fill="url(#gunGrad)" stroke="#00f0ff" stroke-width="2" />
-        <rect x="140" y="55" width="48" height="7" rx="3" fill="#00f0ff" opacity="0.85" />
-        <rect x="65" y="76" width="52" height="6" rx="2" fill="#ff3b30" opacity="0.8" />
-      </svg>
+      <svg id="weapon-svg" viewBox="0 0 360 280" class="weapon-svg"></svg>
     </div>
 
-    <!-- BOTTOM CONTROLS -->
-    <footer class="hud-bottom">
-      <div class="weapon-selector">
-        <button type="button" class="weapon-chip active" data-weapon="pistol">PISTOL</button>
-        <button type="button" class="weapon-chip" data-weapon="smg">SMG</button>
+    <!-- BOTTOM LEFT: + 100 HP & WHITE BAR -->
+    <div class="hud-bottom-left">
+      <div class="hp-fps-row">
+        <span class="hp-plus">+</span>
+        <span id="hp-value" class="hp-value-fps">100</span>
+        <span class="hp-unit">HP</span>
+      </div>
+      <div class="hp-bar-bg-fps">
+        <div id="hp-bar-fill" class="hp-bar-fill-fps"></div>
+      </div>
+      <div class="weapon-selector-fps">
+        <button type="button" class="weapon-chip active" data-weapon="smg">SMG</button>
+        <button type="button" class="weapon-chip" data-weapon="pistol">PISTOL</button>
         <button type="button" class="weapon-chip" data-weapon="sniper">SNIPER</button>
-        <button type="button" id="btn-target-lock" class="weapon-chip lock-chip" title="Cycle manual target lock if needed">LOCK: AUTO</button>
       </div>
+    </div>
 
-      <div class="controls-row">
-        <div class="ammo-panel">
-          <div class="ammo-count"><span id="ammo-current">12</span> / <span id="ammo-max">12</span></div>
-          <button type="button" id="btn-reload" class="btn-reload">RELOAD</button>
+    <!-- BOTTOM RIGHT: WEAPON SILHOUETTE, AMMO 40/40, BULLETS & TOUCH FIRE/RELOAD -->
+    <div class="hud-bottom-right">
+      <div class="touch-actions">
+        <button type="button" id="btn-reload" class="btn-reload-fps">RELOAD</button>
+        <button type="button" id="btn-fire" class="btn-fire-fps">FIRE</button>
+      </div>
+      <div class="ammo-hud-card">
+        <svg id="weapon-silhouette" viewBox="0 0 120 44" class="weapon-silhouette"></svg>
+        <div id="weapon-label" class="weapon-label">Submachine Gun</div>
+        <div class="ammo-caption">Ammo</div>
+        <div class="ammo-fps-row">
+          <span id="ammo-current" class="ammo-big">40</span>
+          <span class="ammo-slash">/ <span id="ammo-max">40</span></span>
+          <div class="bullet-icons" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
         </div>
-
-        <button type="button" id="btn-fire" class="btn-fire">
-          <span>FIRE</span>
-        </button>
       </div>
-    </footer>
+    </div>
 
     <!-- RESPAWN OVERLAY -->
     <div id="respawn-overlay" class="respawn-overlay hidden">
